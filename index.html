@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+  <title>CVAG Echtzeitauskunft konfigurieren</title>
+  <meta charset="utf-8"/>
+  <link rel='stylesheet' type='text/css' href='css/slate.min.css'>
+  <script src='js/slate.min.js'></script>
+  <!--<script src='js/zepto.autocomplete.min.js'></script>-->
+  <link rel='stylesheet' type='text/css' href='//code.jquery.com/ui/1.11.4/themes/cupertino/jquery-ui.css'>
+  <script src='//code.jquery.com/jquery-1.12.3.min.js'></script>
+  <script src='//code.jquery.com/ui/1.11.4/jquery-ui.min.js'></script>
+  
+  <script src='stations.js'></script>
+  
+  <style>
+  .title {
+    padding: 15px 10px;
+    text-transform: uppercase;
+    font-family: 'PT Sans', sans-serif;
+    font-size: 1.2em;
+    font-weight: 500;
+    color: #888888;
+    text-align: center;
+  }
+  </style>
+  </head>
+
+  <body>
+    <h1 class='title'>CVAG Echtzeitauskunft konfigurieren</h1>
+
+    <div class="item-container">
+    <div class="item-container-header">Haltestellen</div>
+       <div class='item-container-content'>
+        <div class='item'>
+          Bitte geben Sie unten die Namen von bis zu 3 Haltestellen an, auf die Sie mit Ihrer Pebble zugreifen möchten.
+        </div>
+      </div>
+    
+    <div class="item-container-content">
+        <label class="item">
+        <div class="item-input-wrapper">
+            <input type="text" class="item-input autocomplete-input" id="station_1" placeholder="Haltestelle 1">
+        </div>
+        </label>
+        <label class="item">
+        <div class="item-input-wrapper">
+            <input type="text" class="item-input autocomplete-input" id="station_2" placeholder="Haltestelle 2">
+        </div>
+        </label>
+        <label class="item">
+        <div class="item-input-wrapper">
+            <input type="text" class="item-input autocomplete-input" id="station_3" placeholder="Haltestelle 3">
+        </div>
+        </label>
+    </div>
+    </div>
+    
+    
+    <div class="item-container">
+        <div class="button-container">
+            <input id="submit_button" type="button" class="item-button" value="Speichern">
+        </div>
+    </div>
+
+  </body>
+  <script>
+
+    //console.log(stations);
+    var station_names = [];
+
+    $(document).ready(function () {
+        load();
+
+        for (var i in stations) {
+            station_names.push(stations[i].displayName);
+        }
+
+        // JQuery AC Code
+        $( ".autocomplete-input" ).autocomplete({
+              minLength: 1,
+              source: station_names,
+        });
+    });
+
+    /**
+     * Returns the name of the station
+     *
+     * Example `station_id`: "CAG-123"
+     */
+    function get_station_name(station_id) {
+        if (!station_id) {
+            return "";
+        }
+        var station = station_id.split("-");
+
+        for (var i in stations) {
+            if (stations[i].mandator == station[0] && stations[i].number == station[1]) {
+                return stations[i].displayName;
+            }
+        }
+        return "Unbekannte Haltestelle";
+    }
+
+    /**
+     * Returns the ID (mandator-number) of the station.
+     */
+    function get_station_id(station_name) {
+        for (var i in stations) {
+            if (stations[i].displayName == station_name) {
+                return stations[i].mandator + "-" + stations[i].number;
+            }
+        }
+        return "";
+    }
+
+    function load() {
+        console.log("Loading config...");
+        var fields = ["station_1", "station_2", "station_3"];
+        for (var i in fields) {
+            var element_id = fields[i];
+
+            var station = localStorage[element_id+"_name"];
+            if (!station) {
+                continue;
+            }
+            var element = $("#"+element_id);
+            element.val(station);
+        }
+    }
+
+
+    function save() {
+        console.log("Saving config...");
+        var fields = ["station_1", "station_2", "station_3"];
+        for (var i in fields) {
+            var element_id = fields[i];
+            var name = $("#"+element_id).val();
+            var station_id = get_station_id(name);
+            localStorage[element_id] = station_id;
+            localStorage[element_id+"_name"] = name;
+        }
+    }
+
+    function getConfigData() {
+        var options = {}
+        for (var i in stations) {
+            var element_id = stations[i];
+            var station = document.getElementById(element_id);
+            options[element_id] = station.value;
+            localStorage[element_id] = options[element_id];
+        }
+
+    console.log('Got options: ' + JSON.stringify(options));
+    return options;
+  }
+
+  function getQueryParam(variable, defaultValue) {
+    var query = location.search.substring(1);
+    var vars = query.split('&');
+    for (var i = 0; i < vars.length; i++) {
+      var pair = vars[i].split('=');
+      if (pair[0] === variable) {
+        return decodeURIComponent(pair[1]);
+      }
+    }
+    return defaultValue || false;
+  }
+ 
+  var submitButton = document.getElementById('submit_button');
+  submitButton.addEventListener('click', function() {
+    console.log('Submit');
+    save();
+
+    // Set the return URL depending on the runtime environment
+    var return_to = getQueryParam('return_to', 'pebblejs://close#');
+    document.location = return_to + encodeURIComponent(JSON.stringify(localStorage));
+  });
+
+  </script>
+</html>
